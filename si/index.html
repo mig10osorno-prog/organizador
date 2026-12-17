@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organizador de Dinero</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --pink: #ec4899;
+      --pink-bg: rgba(236, 72, 153, 0.15);
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.15);
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.5rem 1rem 3rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    header h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Resumen Total */
+    .total-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .total-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .total-label {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .total-amount {
+      font-size: 2.25rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+    }
+
+    .progress-bar {
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-tarjeta { background: var(--pink); transition: width 0.3s ease; }
+    .bar-billete { background: var(--green); transition: width 0.3s ease; }
+    .bar-cofre   { background: var(--emerald); transition: width 0.3s ease; }
+
+    /* Tarjetas de cuentas */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .account-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .icon-tarjeta { background: var(--pink-bg); color: var(--pink); }
+    .icon-billete { background: var(--green-bg); color: var(--green); }
+    .icon-cofre   { background: var(--emerald-bg); color: var(--emerald); }
+
+    .account-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .account-percent {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .account-balance {
+      font-size: 1.85rem;
+      font-weight: 800;
+      margin-bottom: 1.15rem;
+      word-break: break-all;
+    }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:hover { opacity: 0.92; }
+
+    .btn-calc {
+      background: #334155;
+      color: #fff;
+    }
+
+    .btn-transfer {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Historial */
+    .history-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .history-header h2 {
+      font-size: 1rem;
+    }
+
+    .btn-clear {
+      background: transparent;
+      color: var(--danger);
+      font-size: 0.8rem;
+      padding: 0.25rem 0.5rem;
+    }
+
+    .history-list {
+      list-style: none;
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      padding: 0.55rem 0.75rem;
+      background: var(--bg);
+      border-radius: 8px;
+    }
+
+    .history-empty {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      place-items: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .modal-backdrop.active {
+      display: grid;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 360px;
+      padding: 1.25rem;
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .close-btn {
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.25rem;
+      padding: 0.2rem 0.5rem;
+    }
+
+    /* Calculadora */
+    .calc-display {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      text-align: right;
+      margin-bottom: 0.75rem;
+    }
+
+    .calc-expr {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      min-height: 1.1rem;
+    }
+
+    .calc-value {
+      font-size: 1.9rem;
+      font-weight: 700;
+      overflow-x: auto;
+    }
+
+    .quick-adds {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .quick-adds button {
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.8rem;
+      padding: 0.45rem;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.45rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .calc-grid button {
+      background: #283548;
+      color: #fff;
+      font-size: 1.1rem;
+      padding: 0.75rem;
+    }
+
+    .calc-grid button.op {
+      background: #3b4d68;
+      color: #93c5fd;
+    }
+
+    .calc-grid button.clear {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .calc-apply {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .btn-subtract {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-add {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    /* Transferencia */
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+
+    .transfer-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn-all {
+      background: #334155;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .btn-confirm-transfer {
+      width: 100%;
+      background: #3b82f6;
+      color: #fff;
+      padding: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Organizador de Dinero</h1>
+      <p>Guardado automáticamente en este dispositivo</p>
+    </header>
+
+    <!-- Total -->
+    <section class="total-card">
+      <div class="total-header">
+        <span class="total-label">Balance Total</span>
+        <span class="total-label" id="savedBadge">● Guardado</span>
+      </div>
+      <div class="total-amount" id="totalAmount">$0.00</div>
+      <div class="progress-bar">
+        <div class="bar-tarjeta" id="barTarjeta" style="width: 33.3%"></div>
+        <div class="bar-billete" id="barBillete" style="width: 33.3%"></div>
+        <div class="bar-cofre" id="barCofre" style="width: 33.3%"></div>
+      </div>
+    </section>
+
+    <!-- 3 Cuentas -->
+    <section class="grid">
+      <!-- TARJETA (ROSA) -->
+      <div class="account-card">
+        <div>
+          <div class="card-top">
+            <div class="icon-box icon-tarjeta">
+              <!-- Icono Tarjeta Rosa -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2.5"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+                <line x1="6" y1="15" x2="10" y2="15"></line>
+              </svg>
+            </div>
+            <div>
+              <div class="account-name">Tarjeta</div>
+              <div class="account-percent" id="pct-tarjeta">0% del total</div>
+            </div>
+          </div>
+          <div class="account-balance" id="bal-tarjeta">$0.00</div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-calc" onclick="openCalc('tarjeta')">Calcular</button>
+          <button class="btn-transfer" onclick="openTransfer('tarjeta')">Pasar</button>
+        </div>
+      </div>
+
+      <!-- BILLETE (VERDE) -->
+      <div class="account-card">
+        <div>
+          <div class="card-top">
+            <div class="icon-box icon-billete">
+              <!-- Icono Billete Verde -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                <circle cx="12" cy="12" r="2.5"></circle>
+                <path d="M6 12h.01M18 12h.01"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="account-name">Billete</div>
+              <div class="account-percent" id="pct-billete">0% del total</div>
+            </div>
+          </div>
+          <div class="account-balance" id="bal-billete">$0.00</div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-calc" onclick="openCalc('billete')">Calcular</button>
+          <button class="btn-transfer" onclick="openTransfer('billete')">Pasar</button>
+        </div>
+      </div>
+
+      <!-- COFRE (VERDE ESMERALDA) -->
+      <div class="account-card">
+        <div>
+          <div class="card-top">
+            <div class="icon-box icon-cofre">
+              <!-- Icono Cofre Verde -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9z"></path>
+                <line x1="3" y1="11" x2="21" y2="11"></line>
+                <rect x="10" y="9" width="4" height="4" rx="1"></rect>
+              </svg>
+            </div>
+            <div>
+              <div class="account-name">Cofre</div>
+              <div class="account-percent" id="pct-cofre">0% del total</div>
+            </div>
+          </div>
+          <div class="account-balance" id="bal-cofre">$0.00</div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-calc" onclick="openCalc('cofre')">Calcular</button>
+          <button class="btn-transfer" onclick="openTransfer('cofre')">Pasar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Historial -->
+    <section class="history-card">
+      <div class="history-header">
+        <h2>Movimientos recientes</h2>
+        <button class="btn-clear" onclick="clearHistory()">Limpiar historial</button>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </section>
+  </div>
+
+  <!-- MODAL CALCULADORA -->
+  <div class="modal-backdrop" id="calcModal">
+    <div class="modal">
+      <div class="modal-top">
+        <strong id="calcTitle">Calculadora - Tarjeta</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+
+      <div class="calc-display">
+        <div class="calc-expr" id="calcExpr"></div>
+        <div class="calc-value" id="calcValue">0</div>
+      </div>
+
+      <div class="quick-adds">
+        <button onclick="quickAdd(10)">+10</button>
+        <button onclick="quickAdd(50)">+50</button>
+        <button onclick="quickAdd(100)">+100</button>
+        <button onclick="quickAdd(500)">+500</button>
+      </div>
+
+      <div class="calc-grid">
+        <button class="clear" onclick="calcClear()">C</button>
+        <button class="op" onclick="calcBack()">⌫</button>
+        <button class="op" onclick="calcOp('/')">÷</button>
+        <button class="op" onclick="calcOp('*')">×</button>
+
+        <button onclick="calcNum('7')">7</button>
+        <button onclick="calcNum('8')">8</button>
+        <button onclick="calcNum('9')">9</button>
+        <button class="op" onclick="calcOp('-')">−</button>
+
+        <button onclick="calcNum('4')">4</button>
+        <button onclick="calcNum('5')">5</button>
+        <button onclick="calcNum('6')">6</button>
+        <button class="op" onclick="calcOp('+')">+</button>
+
+        <button onclick="calcNum('1')">1</button>
+        <button onclick="calcNum('2')">2</button>
+        <button onclick="calcNum('3')">3</button>
+        <button class="op" onclick="calcEquals()">=</button>
+
+        <button style="grid-column: span 2;" onclick="calcNum('0')">0</button>
+        <button onclick="calcNum('.')">.</button>
+        <button class="op" onclick="calcEquals()">OK</button>
+      </div>
+
+      <div class="calc-apply">
+        <button class="btn-subtract" onclick="applyCalc(-1)">− Restar al saldo</button>
+        <button class="btn-add" onclick="applyCalc(1)">+ Sumar al saldo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TRANSFERENCIA -->
+  <div class="modal-backdrop" id="transferModal">
+    <div class="modal">
+      <div class="modal-top">
+        <strong id="transferTitle">Pasar dinero</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label for="transferTo">Enviar hacia:</label>
+        <select id="transferTo"></select>
+      </div>
+
+      <div class="form-group">
+        <label for="transferAmount">Cantidad a pasar:</label>
+        <div class="transfer-row">
+          <input type="number" id="transferAmount" min="0" step="any" placeholder="0.00" />
+          <button class="btn-all" onclick="setTransferAll()">Todo</button>
+        </div>
+      </div>
+
+      <button class="btn-confirm-transfer" onclick="confirmTransfer()">Confirmar transferencia</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "organizador_dinero_v1";
+    const NAMES = {
+      tarjeta: "Tarjeta",
+      billete: "Billete",
+      cofre: "Cofre"
+    };
+
+    let state = {
+      balances: { tarjeta: 0, billete: 0, cofre: 0 },
+      history: []
+    };
+
+    let activeAccount = "tarjeta";
+    let calcInput = "0";
+    let calcPrev = null;
+    let calcOperator = null;
+    let resetNext = false;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.balances) {
+            state = parsed;
+          }
+        }
+      } catch (e) {
+        console.error("Error leyendo localStorage:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("Error guardando localStorage:", e);
+      }
+    }
+
+    function formatMoney(n) {
+      return "$" + Number(n || 0).toLocaleString("es-MX", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function render() {
+      const { tarjeta, billete, cofre } = state.balances;
+      const total = tarjeta + billete + cofre;
+
+      document.getElementById("totalAmount").textContent = formatMoney(total);
+      document.getElementById("bal-tarjeta").textContent = formatMoney(tarjeta);
+      document.getElementById("bal-billete").textContent = formatMoney(billete);
+      document.getElementById("bal-cofre").textContent = formatMoney(cofre);
+
+      const pT = total > 0 ? (tarjeta / total) * 100 : 0;
+      const pB = total > 0 ? (billete / total) * 100 : 0;
+      const pC = total > 0 ? (cofre / total) * 100 : 0;
+
+      document.getElementById("pct-tarjeta").textContent = pT.toFixed(1) + "% del total";
+      document.getElementById("pct-billete").textContent = pB.toFixed(1) + "% del total";
+      document.getElementById("pct-cofre").textContent = pC.toFixed(1) + "% del total";
+
+      document.getElementById("barTarjeta").style.width = (total > 0 ? pT : 33.3) + "%";
+      document.getElementById("barBillete").style.width = (total > 0 ? pB : 33.3) + "%";
+      document.getElementById("barCofre").style.width = (total > 0 ? pC : 33.3) + "%";
+
+      const list = document.getElementById("historyList");
+      if (!state.history.length) {
+        list.innerHTML = '<li class="history-empty">Aún no hay movimientos registrados.</li>';
+      } else {
+        list.innerHTML = state.history.map(item => `
+          <li class="history-item">
+            <span>${item.text}</span>
+            <strong style="color:${item.color}">${item.amount}</strong>
+          </li>
+        `).join("");
+      }
+    }
+
+    function addHistory(text, amount, color) {
+      state.history.unshift({ text, amount, color });
+      if (state.history.length > 25) state.history.pop();
+    }
+
+    function clearHistory() {
+      state.history = [];
+      saveState();
+      render();
+    }
+
+    /* --- CALCULADORA --- */
+    function openCalc(account) {
+      activeAccount = account;
+      calcClear();
+      document.getElementById("calcTitle").textContent = "Calculadora — " + NAMES[account];
+      document.getElementById("calcModal").classList.add("active");
+    }
+
+    function updateCalcDisplay() {
+      document.getElementById("calcValue").textContent = calcInput;
+      document.getElementById("calcExpr").textContent =
+        calcPrev !== null && calcOperator ? `${calcPrev} ${calcOperator}` : "";
+    }
+
+    function calcClear() {
+      calcInput = "0";
+      calcPrev = null;
+      calcOperator = null;
+      resetNext = false;
+      updateCalcDisplay();
+    }
+
+    function calcBack() {
+      if (resetNext) return;
+      calcInput = calcInput.length > 1 ? calcInput.slice(0, -1) : "0";
+      updateCalcDisplay();
+    }
+
+    function calcNum(digit) {
+      if (resetNext) {
+        calcInput = digit === "." ? "0." : digit;
+        resetNext = false;
+      } else if (digit === ".") {
+        if (!calcInput.includes(".")) calcInput += ".";
+      } else {
+        calcInput = calcInput === "0" ? digit : calcInput + digit;
+      }
+      updateCalcDisplay();
+    }
+
+    function compute(a, b, op) {
+      if (op === "+") return a + b;
+      if (op === "-") return a - b;
+      if (op === "*") return a * b;
+      if (op === "/") return b === 0 ? 0 : a / b;
+      return b;
+    }
+
+    function calcOp(op) {
+      const current = parseFloat(calcInput) || 0;
+      if (calcPrev !== null && calcOperator && !resetNext) {
+        calcPrev = compute(calcPrev, current, calcOperator);
+        calcInput = String(Number(calcPrev.toFixed(4)));
+      } else {
+        calcPrev = current;
+      }
+      calcOperator = op;
+      resetNext = true;
+      updateCalcDisplay();
+    }
+
+    function calcEquals() {
+      if (calcPrev === null || !calcOperator) return;
+      const current = parseFloat(calcInput) || 0;
+      const res = compute(calcPrev, current, calcOperator);
+      calcInput = String(Number(res.toFixed(4)));
+      calcPrev = null;
+      calcOperator = null;
+      resetNext = true;
+      updateCalcDisplay();
+    }
+
+    function quickAdd(val) {
+      if (calcOperator) calcEquals();
+      const current = parseFloat(calcInput) || 0;
+      calcInput = String(Number((current + val).toFixed(4)));
+      updateCalcDisplay();
+    }
+
+    function applyCalc(sign) {
+      if (calcOperator) calcEquals();
+      const amount = Math.abs(parseFloat(calcInput) || 0);
+      if (amount <= 0) {
+        closeModals();
+        return;
+      }
+
+      const delta = amount * sign;
+      state.balances[activeAccount] = Math.max(0, Number((state.balances[activeAccount] + delta).toFixed(2)));
+
+      const label = sign > 0 ? `Sumado a ${NAMES[activeAccount]}` : `Restado de ${NAMES[activeAccount]}`;
+      const formatted = (sign > 0 ? "+" : "−") + formatMoney(amount);
+      addHistory(label, formatted, sign > 0 ? "#22c55e" : "#ef4444");
+
+      saveState();
+      render();
+      closeModals();
+    }
+
+    /* --- TRANSFERENCIAS --- */
+    function openTransfer(fromAccount) {
+      activeAccount = fromAccount;
+      document.getElementById("transferTitle").textContent = "Pasar desde " + NAMES[fromAccount];
+
+      const select = document.getElementById("transferTo");
+      select.innerHTML = Object.keys(NAMES)
+        .filter(k => k !== fromAccount)
+        .map(k => `<option value="${k}">${NAMES[k]} (Saldo: ${formatMoney(state.balances[k])})</option>`)
+        .join("");
+
+      document.getElementById("transferAmount").value = "";
+      document.getElementById("transferModal").classList.add("active");
+    }
+
+    function setTransferAll() {
+      document.getElementById("transferAmount").value = state.balances[activeAccount];
+    }
+
+    function confirmTransfer() {
+      const toAccount = document.getElementById("transferTo").value;
+      const amount = parseFloat(document.getElementById("transferAmount").value) || 0;
+      const available = state.balances[activeAccount];
+
+      if (amount <= 0) return;
+      if (amount > available) {
+        alert("No tienes suficiente saldo en " + NAMES[activeAccount]);
+        return;
+      }
+
+      state.balances[activeAccount] = Number((available - amount).toFixed(2));
+      state.balances[toAccount] = Number((state.balances[toAccount] + amount).toFixed(2));
+
+      addHistory(`${NAMES[activeAccount]} → ${NAMES[toAccount]}`, formatMoney(amount), "#60a5fa");
+      saveState();
+      render();
+      closeModals();
+    }
+
+    function closeModals() {
+      document.getElementById("calcModal").classList.remove("active");
+      document.getElementById("transferModal").classList.remove("active");
+    }
+
+    // Cerrar modal al hacer clic fuera
+    document.querySelectorAll(".modal-backdrop").forEach(el => {
+      el.addEventListener("click", (e) => {
+        if (e.target === el) closeModals();
+      });
+    });
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
